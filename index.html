@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mitra ERP — Gestão integrada para operações complexas</title>
+<meta name="description" content="Mitra ERP: há mais de 25 anos integrando comercial, faturamento, compras, estoque, financeiro, fiscal, contábil, folha e chão de fábrica em uma única plataforma.">
+<meta name="theme-color" content="#101010">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --black:#101010;
+  --graphite:#1B1D20;
+  --metal:#34383D;
+  --orange:#F47721;
+  --offwhite:#E5E3DF;
+  --white:#FFFFFF;
+  --line:rgba(229,227,223,.12);
+  --line-dark:rgba(16,16,16,.14);
+  --muted:rgba(229,227,223,.58);
+  --muted-dark:rgba(16,16,16,.58);
+  --pad:clamp(20px,5vw,72px);
+  --ease:cubic-bezier(.22,.8,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:auto;-webkit-text-size-adjust:100%}
+body{
+  background:var(--black);
+  color:var(--offwhite);
+  font-family:'Inter',system-ui,sans-serif;
+  font-size:16px;line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+::selection{background:var(--orange);color:var(--black)}
+
+/* ---------- 3D canvas ---------- */
+#scene{
+  position:fixed;inset:0;width:100vw;height:100vh;
+  z-index:0;pointer-events:none;display:block;
+}
+.grain{
+  position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.ambient{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(60vw 60vw at 72% 38%, rgba(244,119,33,.07), transparent 60%),
+    radial-gradient(50vw 50vw at 10% 90%, rgba(52,56,61,.35), transparent 70%);
+}
+main,header,footer{position:relative;z-index:2}
+
+/* ---------- progress + nav ---------- */
+.progress{position:fixed;top:0;left:0;height:2px;width:100%;background:var(--orange);transform-origin:0 50%;transform:scaleX(0);z-index:60}
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:22px var(--pad);
+  transition:background .5s var(--ease),padding .5s var(--ease),border-color .5s;
+  border-bottom:1px solid transparent;
+}
+.nav.scrolled{background:rgba(16,16,16,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:14px var(--pad);border-color:var(--line)}
+.logo{display:flex;align-items:center;gap:12px;font-family:'Outfit';font-weight:600;letter-spacing:.18em;font-size:18px}
+.logo small{font-family:'Inter';font-weight:400;letter-spacing:.2em;font-size:10px;color:var(--muted);border-left:1px solid var(--line);padding-left:12px}
+.nav-links{display:flex;gap:34px;font-size:13px;letter-spacing:.04em}
+.nav-links a{position:relative;color:var(--muted);transition:color .3s}
+.nav-links a:hover{color:var(--white)}
+.nav-links a::after{content:"";position:absolute;left:0;bottom:-6px;height:1px;width:100%;background:var(--orange);transform:scaleX(0);transform-origin:left;transition:transform .4s var(--ease)}
+.nav-links a:hover::after{transform:scaleX(1)}
+.nav-right{display:flex;align-items:center;gap:18px}
+.btn{
+  display:inline-flex;align-items:center;gap:12px;
+  font-family:'Inter';font-weight:500;font-size:14px;letter-spacing:.02em;
+  padding:15px 26px;border-radius:2px;cursor:pointer;border:1px solid transparent;
+  transition:background .35s var(--ease),color .35s,border-color .35s,transform .35s var(--ease);
+}
+.btn .arr{display:inline-block;transition:transform .35s var(--ease)}
+.btn:hover .arr{transform:translateX(5px)}
+.btn-primary{background:var(--orange);color:var(--black)}
+.btn-primary:hover{background:#ff8a3a}
+.btn-ghost{border-color:rgba(229,227,223,.28);color:var(--offwhite)}
+.btn-ghost:hover{border-color:var(--offwhite);background:rgba(229,227,223,.05)}
+.btn-sm{padding:11px 18px;font-size:13px}
+.burger{display:none;width:38px;height:38px;border:1px solid var(--line);background:none;cursor:pointer;position:relative}
+.burger span{position:absolute;left:10px;right:10px;height:1px;background:var(--offwhite);transition:transform .3s}
+.burger span:nth-child(1){top:15px}.burger span:nth-child(2){top:22px}
+.mobile-menu{
+  position:fixed;inset:0;z-index:45;background:var(--black);
+  display:flex;flex-direction:column;justify-content:center;gap:18px;padding:var(--pad);
+  transform:translateY(-100%);transition:transform .6s var(--ease);
+}
+.mobile-menu.open{transform:none}
+.mobile-menu a{font-family:'Outfit';font-size:36px;font-weight:300}
+.mobile-menu a span{color:var(--orange);font-size:13px;font-family:'Inter';margin-right:14px;vertical-align:middle}
+
+/* ---------- shared ---------- */
+section{position:relative;padding:clamp(100px,14vw,180px) var(--pad)}
+.wrap{max-width:1440px;margin:0 auto;position:relative}
+.eyebrow{
+  display:flex;align-items:center;gap:14px;
+  font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);
+  margin-bottom:34px;
+}
+.eyebrow .num{color:var(--orange);font-family:'Outfit';font-weight:500;letter-spacing:.1em}
+.eyebrow .bar{width:48px;height:1px;background:currentColor;opacity:.5}
+h1,h2,h3{font-family:'Outfit',sans-serif;font-weight:300;letter-spacing:-.025em;line-height:1.02;color:var(--white)}
+h2{font-size:clamp(40px,6.2vw,96px)}
+h3{font-size:clamp(22px,2vw,30px);font-weight:400;letter-spacing:-.01em;line-height:1.2}
+.hl{color:var(--orange)}
+.lead{font-size:clamp(17px,1.35vw,20px);color:var(--muted);max-width:560px;line-height:1.65}
+.light{background:var(--offwhite);color:var(--black)}
+.light h2,.light h3{color:var(--black)}
+.light .eyebrow{color:var(--muted-dark)}
+.light .lead{color:var(--muted-dark)}
+.reveal{opacity:0;transform:translateY(40px)}
+.line-in{display:block;overflow:hidden}
+.line-in > span{display:block;transform:translateY(105%)}
+
+/* ---------- 00 HERO ---------- */
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:flex-end;padding-top:140px;padding-bottom:56px}
+.hero h1{font-size:clamp(52px,9.4vw,150px);font-weight:200;max-width:11ch}
+.hero h1 strong{font-weight:500}
+.hero-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:end;margin-top:48px}
+.hero-actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:36px}
+.hero-meta{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  border-top:1px solid var(--line);margin-top:80px;
+}
+.hero-meta div{padding:22px 0;font-size:13px;color:var(--muted);border-right:1px solid var(--line);padding-right:24px}
+.hero-meta div+div{padding-left:24px}
+.hero-meta div:last-child{border-right:none}
+.hero-meta b{display:block;font-family:'Outfit';font-weight:400;font-size:28px;color:var(--white);letter-spacing:-.01em;margin-bottom:2px}
+.hero-meta b i{font-style:normal;color:var(--orange)}
+.scroll-cue{
+  position:absolute;right:var(--pad);bottom:70px;
+  writing-mode:vertical-rl;font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);
+  display:flex;align-items:center;gap:14px;
+}
+.scroll-cue::after{content:"";width:1px;height:70px;background:linear-gradient(var(--orange),transparent);animation:cue 2.2s var(--ease) infinite}
+@keyframes cue{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+.coord{position:absolute;top:130px;right:var(--pad);font-size:11px;letter-spacing:.2em;color:var(--muted);text-align:right;line-height:2}
+.coord span{color:var(--orange)}
+
+/* ---------- 01 PROBLEMA ---------- */
+.problem{min-height:130vh}
+.problem .wrap{display:grid;grid-template-columns:1fr 1fr;gap:60px}
+.problem h2{max-width:9ch}
+.pains{margin-top:10px;border-top:1px solid var(--line);align-self:end}
+.pain{
+  display:grid;grid-template-columns:70px 1fr;gap:20px;padding:30px 0;border-bottom:1px solid var(--line);
+  background:linear-gradient(90deg,rgba(16,16,16,.55),rgba(16,16,16,0));
+}
+.pain .n{font-family:'Outfit';color:var(--orange);font-size:14px;padding-top:4px}
+.pain h3{margin-bottom:8px}
+.pain p{color:var(--muted);font-size:15px;max-width:440px}
+
+/* ---------- 02 SOLUÇÃO ---------- */
+.solution{min-height:120vh;display:flex;align-items:center}
+.solution .wrap{display:grid;grid-template-columns:1fr 1fr;gap:60px;width:100%}
+.solution .content{grid-column:2}
+.pillars{margin-top:60px;display:grid;gap:0;border-top:1px solid var(--line)}
+.pillar{display:flex;gap:26px;padding:26px 0;border-bottom:1px solid var(--line)}
+.pillar svg{flex:0 0 28px;margin-top:4px}
+.pillar h3{font-size:21px;margin-bottom:6px}
+.pillar p{color:var(--muted);font-size:15px}
+
+/* ---------- 03 MÓDULOS ---------- */
+.modules .head{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:end;margin-bottom:90px}
+.mod-layout{display:grid;grid-template-columns:minmax(0,560px) 1fr;gap:60px}
+.mod-list{border-top:1px solid var(--line)}
+.mod-item{
+  display:grid;grid-template-columns:54px 1fr auto;gap:18px;align-items:start;
+  padding:34px 0;border-bottom:1px solid var(--line);
+  opacity:.32;transition:opacity .5s var(--ease);
+  background:linear-gradient(90deg,rgba(16,16,16,.6),rgba(16,16,16,0));
+}
+.mod-item.active{opacity:1}
+.mod-item .n{font-family:'Outfit';font-size:14px;color:var(--muted);padding-top:6px;transition:color .4s}
+.mod-item.active .n{color:var(--orange)}
+.mod-item h3{font-size:clamp(26px,2.6vw,38px);font-weight:300;margin-bottom:10px}
+.mod-item p{font-size:15px;color:var(--muted);max-width:420px}
+.mod-item .tag{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);padding:5px 10px;border-radius:20px;white-space:nowrap;margin-top:8px}
+.mod-item.active .tag{border-color:var(--orange);color:var(--orange)}
+.mod-sticky{position:sticky;top:0;height:100vh;display:flex;align-items:flex-end;justify-content:flex-end;padding-bottom:12vh;pointer-events:none}
+.mod-readout{
+  border-left:1px solid var(--orange);padding-left:20px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);
+}
+.mod-readout b{display:block;font-family:'Outfit';font-weight:300;font-size:34px;letter-spacing:-.01em;text-transform:none;color:var(--white);margin-top:6px}
+
+/* ---------- 04 SEGMENTOS ---------- */
+.segments .head{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:end;margin-bottom:80px}
+.seg-row{
+  display:grid;grid-template-columns:90px 1.1fr 1fr 220px;gap:30px;align-items:center;
+  padding:38px 0;border-top:1px solid var(--line-dark);position:relative;
+  transition:padding .5s var(--ease);
+}
+.seg-row:last-child{border-bottom:1px solid var(--line-dark)}
+.seg-row::before{content:"";position:absolute;left:0;top:-1px;height:1px;width:0;background:var(--orange);transition:width .7s var(--ease)}
+.seg-row:hover::before{width:100%}
+.seg-row .n{font-family:'Outfit';font-size:14px;color:var(--orange)}
+.seg-row h3{font-size:clamp(30px,3.6vw,56px);font-weight:300}
+.seg-row p{color:var(--muted-dark);font-size:15px}
+.photo{
+  position:relative;aspect-ratio:4/3;overflow:hidden;background:#cfccc6;
+  border-radius:2px;
+}
+.photo img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.05);transition:filter .6s,transform .8s var(--ease)}
+.seg-row:hover .photo img{filter:grayscale(.2);transform:scale(1.05)}
+.photo .ph{
+  position:absolute;inset:0;display:flex;align-items:flex-end;padding:12px;
+  font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:rgba(16,16,16,.55);
+  background:
+    repeating-linear-gradient(135deg,rgba(16,16,16,.05) 0 1px,transparent 1px 14px),
+    linear-gradient(160deg,#d9d6d0,#bdb9b2);
+}
+
+/* ---------- 05 AUTORIDADE ---------- */
+.authority{overflow:hidden}
+.big-number{
+  font-family:'Outfit';font-weight:200;font-size:clamp(160px,30vw,460px);line-height:.8;letter-spacing:-.06em;color:var(--white);
+  display:flex;align-items:flex-start;
+}
+.big-number sup{font-size:.28em;color:var(--orange);font-weight:300;margin-left:.08em;margin-top:.1em}
+.authority .grid{display:grid;grid-template-columns:1.3fr 1fr;gap:60px;align-items:end}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);margin-top:100px}
+.stat{padding:30px 24px 0 0;border-right:1px solid var(--line)}
+.stat+.stat{padding-left:24px}
+.stat:last-child{border-right:none}
+.stat b{font-family:'Outfit';font-weight:300;font-size:clamp(40px,4.4vw,64px);color:var(--white);display:block;line-height:1}
+.stat span{font-size:13px;color:var(--muted);display:block;margin-top:12px;max-width:220px}
+.marquee{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:110px;overflow:hidden;white-space:nowrap;padding:26px 0}
+.marquee-track{display:inline-flex;gap:60px;animation:mq 40s linear infinite;font-family:'Outfit';font-weight:300;font-size:clamp(24px,2.6vw,38px);color:rgba(229,227,223,.35)}
+.marquee-track span::after{content:"◆";color:var(--orange);font-size:.4em;margin-left:60px;vertical-align:middle}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+/* ---------- 06 JORNADA ---------- */
+.journey .head{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:end;margin-bottom:100px}
+.steps{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:30px}
+.steps-line{position:absolute;top:7px;left:0;right:0;height:1px;background:var(--line-dark)}
+.steps-line i{position:absolute;inset:0;background:var(--orange);transform-origin:left;transform:scaleX(0)}
+.step{position:relative;padding-top:50px}
+.step::before{content:"";position:absolute;top:0;left:0;width:15px;height:15px;border-radius:50%;background:var(--offwhite);border:1px solid var(--black)}
+.step.on::before{background:var(--orange);border-color:var(--orange)}
+.step .n{font-family:'Outfit';font-size:13px;color:var(--orange);letter-spacing:.1em}
+.step h3{margin:14px 0 12px}
+.step p{font-size:15px;color:var(--muted-dark)}
+
+/* ---------- 07 CTA FINAL ---------- */
+.final{min-height:120vh;display:flex;align-items:center}
+.final .wrap{width:100%;display:grid;grid-template-columns:1.1fr 1fr;gap:70px;align-items:center}
+.final h2{font-size:clamp(46px,7vw,112px)}
+.form{
+  background:rgba(27,29,32,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid var(--line);padding:clamp(28px,3.4vw,48px);border-radius:2px;
+}
+.form h3{font-size:24px;margin-bottom:6px}
+.form > p{color:var(--muted);font-size:14px;margin-bottom:30px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+.field{position:relative;margin-bottom:22px}
+.field.full{grid-column:1/-1}
+.field label{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.field input,.field select{
+  width:100%;background:transparent;border:none;border-bottom:1px solid rgba(229,227,223,.22);
+  color:var(--white);font:inherit;font-size:16px;padding:8px 0 10px;outline:none;border-radius:0;
+  transition:border-color .3s;-webkit-appearance:none;appearance:none;
+}
+.field select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 10px) 55%,calc(100% - 5px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+.field select option{background:var(--graphite)}
+.field input:focus,.field select:focus{border-color:var(--orange)}
+.form .btn{width:100%;justify-content:center;margin-top:10px}
+.form-ok{display:none;padding:20px 0;color:var(--offwhite)}
+.form-ok b{color:var(--orange)}
+.form.sent .fgrid,.form.sent .btn{display:none}
+.form.sent .form-ok{display:block}
+
+/* ---------- footer ---------- */
+footer{background:var(--black);border-top:1px solid var(--line);padding:80px var(--pad) 36px}
+.foot{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:40px;max-width:1440px;margin:0 auto}
+.foot h4{font-family:'Inter';font-weight:500;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:20px}
+.foot ul{list-style:none;display:grid;gap:10px;font-size:14px}
+.foot ul a{color:var(--offwhite);opacity:.8;transition:opacity .3s,color .3s}
+.foot ul a:hover{opacity:1;color:var(--orange)}
+.foot p{color:var(--muted);font-size:14px;max-width:320px;margin-top:20px}
+.foot-bottom{max-width:1440px;margin:70px auto 0;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:26px}
+.foot-word{font-family:'Outfit';font-weight:200;font-size:clamp(90px,19vw,300px);letter-spacing:-.05em;line-height:.8;color:rgba(229,227,223,.05);text-align:center;margin-top:60px;user-select:none}
+
+/* ---------- responsive ---------- */
+@media (max-width:1100px){
+  .seg-row{grid-template-columns:60px 1fr 180px}
+  .seg-row p{grid-column:2/3}
+  .seg-row .photo{grid-row:1/3;grid-column:3}
+}
+@media (max-width:900px){
+  .nav-links,.nav-right .btn{display:none}
+  .burger{display:block}
+  .hero-grid,.problem .wrap,.solution .wrap,.modules .head,.mod-layout,.segments .head,.authority .grid,.journey .head,.final .wrap{grid-template-columns:1fr}
+  .solution .content{grid-column:1}
+  .hero{padding-bottom:40px}
+  .hero-meta{grid-template-columns:1fr;margin-top:50px}
+  .hero-meta div{border-right:none;border-bottom:1px solid var(--line);padding-left:0!important}
+  .coord,.scroll-cue{display:none}
+  .mod-sticky{display:none}
+  .mod-item{opacity:1}
+  .seg-row{grid-template-columns:1fr;gap:14px}
+  .seg-row .photo{grid-row:auto;grid-column:auto}
+  .stats{grid-template-columns:1fr}
+  .stat{border-right:none;border-bottom:1px solid var(--line);padding:24px 0!important}
+  .steps{grid-template-columns:1fr 1fr;row-gap:50px}
+  .steps-line{display:none}
+  .fgrid{grid-template-columns:1fr}
+  .foot{grid-template-columns:1fr 1fr}
+  .problem,.solution,.final{min-height:auto}
+  .pain,.mod-item{background:rgba(16,16,16,.72)}
+}
+@media (max-width:560px){
+  .steps{grid-template-columns:1fr}
+  .foot{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  .reveal{opacity:1;transform:none}
+  .line-in > span{transform:none}
+  .marquee-track,.scroll-cue::after{animation:none}
+}
+</style>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+</head>
+<body>
+
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="ambient"></div>
+<div class="grain"></div>
+<div class="progress" id="progress"></div>
+
+<!-- ================= NAV ================= -->
+<header class="nav" id="nav">
+  <a href="#topo" class="logo" aria-label="Mitra ERP — início">
+    <!-- Substitua este SVG pelo logotipo oficial da Mitra -->
+    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+      <circle cx="13" cy="13" r="11.5" stroke="#E5E3DF" stroke-opacity=".5"/>
+      <circle cx="13" cy="13" r="6.5" stroke="#E5E3DF"/>
+      <circle cx="13" cy="13" r="2.2" fill="#F47721"/>
+    </svg>
+    MITRA <small>ERP</small>
+  </a>
+  <nav class="nav-links" aria-label="Principal">
+    <a href="#desafio">Desafio</a>
+    <a href="#solucao">Solução</a>
+    <a href="#modulos">Módulos</a>
+    <a href="#segmentos">Segmentos</a>
+    <a href="#sobre">Sobre</a>
+  </nav>
+  <div class="nav-right">
+    <a href="#contato" class="btn btn-primary btn-sm">Falar com especialista <span class="arr">→</span></a>
+    <button class="burger" id="burger" aria-label="Abrir menu"><span></span><span></span></button>
+  </div>
+</header>
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#desafio"><span>01</span>Desafio</a>
+  <a href="#solucao"><span>02</span>Solução</a>
+  <a href="#modulos"><span>03</span>Módulos</a>
+  <a href="#segmentos"><span>04</span>Segmentos</a>
+  <a href="#sobre"><span>05</span>Sobre</a>
+  <a href="#contato"><span>07</span>Contato</a>
+</div>
+
+<main>
+
+<!-- ================= 00 HERO ================= -->
+<section class="hero" id="topo" data-state="hero">
+  <div class="coord">ECOSSISTEMA MITRA<br><span>●</span> 11 MÓDULOS · 1 NÚCLEO</div>
+  <div class="wrap">
+    <div class="eyebrow"><span class="num">00</span><span class="bar"></span>ERP para operações complexas</div>
+    <h1>
+      <span class="line-in"><span>A gestão</span></span>
+      <span class="line-in"><span>inteira em</span></span>
+      <span class="line-in"><span><strong>um <span class="hl">só</span> núcleo.</strong></span></span>
+    </h1>
+    <div class="hero-grid">
+      <div>
+        <p class="lead reveal">Comercial, faturamento, compras, estoque, financeiro, fiscal, contábil, folha e chão de fábrica conectados em uma plataforma construída para indústrias, comércios e distribuidoras de médio e grande porte.</p>
+        <div class="hero-actions reveal">
+          <a href="#contato" class="btn btn-primary">Agendar demonstração <span class="arr">→</span></a>
+          <a href="#modulos" class="btn btn-ghost">Conhecer os módulos</a>
+        </div>
+      </div>
+    </div>
+    <div class="hero-meta reveal">
+      <div><b>+25<i>.</i></b>anos desenvolvendo gestão empresarial</div>
+      <div><b>11<i>.</i></b>módulos integrados nativamente</div>
+      <div><b>1<i>.</i></b>base de dados para toda a operação</div>
+    </div>
+  </div>
+  <div class="scroll-cue">Role para explorar</div>
+</section>
+
+<!-- ================= 01 PROBLEMA ================= -->
+<section class="problem" id="desafio" data-state="problem">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow reveal"><span class="num">01</span><span class="bar"></span>O desafio</div>
+      <h2 class="reveal">Quando cada área trabalha <span class="hl">isolada</span>, a empresa perde.</h2>
+      <p class="lead reveal" style="margin-top:34px">Sistemas desconectados, planilhas paralelas e informações que não se conversam transformam crescimento em complexidade.</p>
+    </div>
+    <div class="pains">
+      <div class="pain reveal"><span class="n">01.1</span><div><h3>Retrabalho entre departamentos</h3><p>O mesmo dado digitado várias vezes, em sistemas diferentes, por equipes diferentes.</p></div></div>
+      <div class="pain reveal"><span class="n">01.2</span><div><h3>Números que não fecham</h3><p>Comercial, estoque e financeiro com versões distintas da mesma realidade.</p></div></div>
+      <div class="pain reveal"><span class="n">01.3</span><div><h3>Decisões sem visibilidade</h3><p>Gestores dependendo de relatórios manuais para entender a própria operação.</p></div></div>
+      <div class="pain reveal"><span class="n">01.4</span><div><h3>Risco fiscal e trabalhista</h3><p>Obrigações legais tratadas fora do fluxo, sujeitas a erro e atraso.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 02 SOLUÇÃO ================= -->
+<section class="solution" id="solucao" data-state="solution">
+  <div class="wrap">
+    <div></div>
+    <div class="content">
+      <div class="eyebrow reveal"><span class="num">02</span><span class="bar"></span>A solução</div>
+      <h2 class="reveal">Cada módulo <span class="hl">conectado</span> ao mesmo núcleo.</h2>
+      <p class="lead reveal" style="margin-top:34px">O Mitra ERP reúne produtos e serviços integrados que atendem às exigências legais e gerenciais da empresa, do pedido ao balanço.</p>
+      <div class="pillars">
+        <div class="pillar reveal">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="4" stroke="#F47721"/><circle cx="14" cy="14" r="12" stroke="#E5E3DF" stroke-opacity=".4"/><path d="M14 2v8M14 18v8M2 14h8M18 14h8" stroke="#E5E3DF" stroke-opacity=".6"/></svg>
+          <div><h3>Integração nativa</h3><p>Um lançamento no comercial reflete automaticamente no estoque, no fiscal e no financeiro.</p></div>
+        </div>
+        <div class="pillar reveal">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M14 2l10 4v8c0 6-4.5 10-10 12C8.5 24 4 20 4 14V6l10-4z" stroke="#E5E3DF" stroke-opacity=".6"/><path d="M9.5 14l3 3 6-6" stroke="#F47721"/></svg>
+          <div><h3>Conformidade legal</h3><p>Rotinas fiscais, contábeis e de folha de pagamento alinhadas às exigências da legislação.</p></div>
+        </div>
+        <div class="pillar reveal">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M3 24h22" stroke="#E5E3DF" stroke-opacity=".6"/><path d="M6 19l6-6 4 4 7-9" stroke="#F47721"/></svg>
+          <div><h3>Visão gerencial</h3><p>Informação consolidada para apoiar o resultado contábil e o posicionamento estratégico.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 03 MÓDULOS ================= -->
+<section class="modules" id="modulos" data-state="modules">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <div class="eyebrow reveal"><span class="num">03</span><span class="bar"></span>Funcionalidades</div>
+        <h2 class="reveal">Onze módulos.<br>Uma <span class="hl">operação</span>.</h2>
+      </div>
+      <p class="lead reveal">Cada parte da estrutura representa um departamento da sua empresa. Role para ver como cada um se encaixa no núcleo do Mitra ERP.</p>
+    </div>
+    <div class="mod-layout">
+      <div class="mod-list" id="modList">
+        <div class="mod-item" data-mod="0"><span class="n">03.01</span><div><h3>Comercial</h3><p>Orçamentos, pedidos, tabelas de preço e carteira de clientes em um fluxo contínuo até o faturamento.</p></div><span class="tag">Vendas</span></div>
+        <div class="mod-item" data-mod="1"><span class="n">03.02</span><div><h3>Faturamento</h3><p>Emissão de documentos fiscais integrada aos pedidos, ao estoque e ao contas a receber.</p></div><span class="tag">Vendas</span></div>
+        <div class="mod-item" data-mod="2"><span class="n">03.03</span><div><h3>Compras</h3><p>Requisições, cotações e pedidos de compra com rastreabilidade de ponta a ponta.</p></div><span class="tag">Suprimentos</span></div>
+        <div class="mod-item" data-mod="3"><span class="n">03.04</span><div><h3>Almoxarifado</h3><p>Controle de estoque, movimentações e inventário sincronizados com compras e produção.</p></div><span class="tag">Suprimentos</span></div>
+        <div class="mod-item" data-mod="4"><span class="n">03.05</span><div><h3>Financeiro</h3><p>Contas a pagar e a receber, fluxo de caixa e conciliação a partir das movimentações reais.</p></div><span class="tag">Gestão</span></div>
+        <div class="mod-item" data-mod="5"><span class="n">03.06</span><div><h3>Fiscal</h3><p>Apuração de tributos e obrigações acessórias alimentadas pelas operações do dia a dia.</p></div><span class="tag">Compliance</span></div>
+        <div class="mod-item" data-mod="6"><span class="n">03.07</span><div><h3>Contábil</h3><p>Lançamentos integrados, balancetes e demonstrativos para apoiar o resultado contábil.</p></div><span class="tag">Compliance</span></div>
+        <div class="mod-item" data-mod="7"><span class="n">03.08</span><div><h3>Folha de Pagamento</h3><p>Rotinas de departamento pessoal e folha conectadas ao financeiro e à contabilidade.</p></div><span class="tag">Pessoas</span></div>
+        <div class="mod-item" data-mod="8"><span class="n">03.09</span><div><h3>Chão de Fábrica</h3><p>Ordens de produção, apontamentos e consumo de materiais ligados ao almoxarifado.</p></div><span class="tag">Indústria</span></div>
+        <div class="mod-item" data-mod="9"><span class="n">03.10</span><div><h3>Segurança</h3><p>Perfis de acesso e permissões por usuário para proteger informações sensíveis.</p></div><span class="tag">Plataforma</span></div>
+        <div class="mod-item" data-mod="10"><span class="n">03.11</span><div><h3>Geral</h3><p>Cadastros centrais compartilhados por todos os módulos: uma única fonte de verdade.</p></div><span class="tag">Plataforma</span></div>
+      </div>
+      <div class="mod-sticky">
+        <div class="mod-readout">Módulo em foco<b id="modName">Comercial</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 04 SEGMENTOS ================= -->
+<section class="segments light" id="segmentos" data-state="hidden">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <div class="eyebrow reveal"><span class="num">04</span><span class="bar"></span>Segmentos</div>
+        <h2 class="reveal">Feito para operações que não <span class="hl">param</span>.</h2>
+      </div>
+      <p class="lead reveal">Médias e grandes empresas com processos complexos, alto volume de transações e múltiplos departamentos.</p>
+    </div>
+    <div class="seg-list">
+      <!-- Troque os blocos .ph por <img src="..."> com fotos reais da operação dos clientes -->
+      <div class="seg-row reveal"><span class="n">04.1</span><h3>Indústria</h3><p>Produção, consumo de matéria-prima, custos e chão de fábrica integrados ao fiscal e ao financeiro.</p><div class="photo"><div class="ph">Foto · linha de produção</div></div></div>
+      <div class="seg-row reveal"><span class="n">04.2</span><h3>Comércio</h3><p>Do orçamento à nota fiscal, com estoque e contas a receber sempre atualizados.</p><div class="photo"><div class="ph">Foto · operação comercial</div></div></div>
+      <div class="seg-row reveal"><span class="n">04.3</span><h3>Distribuição</h3><p>Compras, armazenagem e faturamento em alto volume, com controle sobre cada movimentação.</p><div class="photo"><div class="ph">Foto · centro de distribuição</div></div></div>
+      <div class="seg-row reveal"><span class="n">04.4</span><h3>Serviços</h3><p>Contratos, faturamento recorrente e gestão de pessoas em uma mesma base.</p><div class="photo"><div class="ph">Foto · equipe corporativa</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 05 AUTORIDADE ================= -->
+<section class="authority" id="sobre" data-state="authority">
+  <div class="wrap">
+    <div class="eyebrow reveal"><span class="num">05</span><span class="bar"></span>Sobre a Mitra</div>
+    <div class="grid">
+      <div class="big-number reveal">25<sup>+</sup></div>
+      <div>
+        <h3 class="reveal" style="font-size:clamp(28px,2.8vw,42px);font-weight:300;margin-bottom:24px">Anos transformando processos em <span class="hl">gestão</span>.</h3>
+        <p class="lead reveal">Há mais de 25 anos a Mitra desenvolve uma família integrada de softwares e serviços de gestão que atende às exigências legais e gerenciais das empresas e fortalece o relacionamento com acionistas, clientes e fornecedores.</p>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat reveal"><b data-count="25">0</b><span>anos de experiência em sistemas de gestão empresarial</span></div>
+      <div class="stat reveal"><b data-count="11">0</b><span>módulos que cobrem da venda à contabilidade</span></div>
+      <div class="stat reveal"><b data-count="1">0</b><span>base única de informações para toda a empresa</span></div>
+    </div>
+  </div>
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <span>Comercial</span><span>Faturamento</span><span>Compras</span><span>Almoxarifado</span><span>Financeiro</span><span>Fiscal</span><span>Contábil</span><span>Folha de Pagamento</span><span>Chão de Fábrica</span><span>Segurança</span>
+      <span>Comercial</span><span>Faturamento</span><span>Compras</span><span>Almoxarifado</span><span>Financeiro</span><span>Fiscal</span><span>Contábil</span><span>Folha de Pagamento</span><span>Chão de Fábrica</span><span>Segurança</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 06 JORNADA ================= -->
+<section class="journey light" id="jornada" data-state="hidden">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <div class="eyebrow reveal"><span class="num">06</span><span class="bar"></span>Implantação</div>
+        <h2 class="reveal">Da análise à <span class="hl">operação</span>.</h2>
+      </div>
+      <p class="lead reveal">Um processo estruturado para colocar o ERP em funcionamento com segurança, sem interromper a rotina da empresa.</p>
+    </div>
+    <div class="steps" id="steps">
+      <div class="steps-line"><i id="stepsLine"></i></div>
+      <div class="step"><span class="n">06.1</span><h3>Diagnóstico</h3><p>Mapeamento dos processos, departamentos e particularidades da operação.</p></div>
+      <div class="step"><span class="n">06.2</span><h3>Parametrização</h3><p>Configuração dos módulos de acordo com as regras fiscais e gerenciais da empresa.</p></div>
+      <div class="step"><span class="n">06.3</span><h3>Implantação e treinamento</h3><p>Migração de dados e capacitação das equipes de cada área.</p></div>
+      <div class="step"><span class="n">06.4</span><h3>Suporte contínuo</h3><p>Acompanhamento e atualizações para manter a operação em conformidade.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 07 CTA FINAL ================= -->
+<section class="final" id="contato" data-state="final">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow reveal"><span class="num">07</span><span class="bar"></span>Próximo passo</div>
+      <h2 class="reveal">Sua empresa, <span class="hl">totalmente</span> integrada.</h2>
+      <p class="lead reveal" style="margin-top:30px">Converse com um especialista e veja o Mitra ERP aplicado à realidade da sua operação.</p>
+    </div>
+    <form class="form reveal" id="leadForm" novalidate>
+      <h3>Agende uma demonstração</h3>
+      <p>Retornamos em até 1 dia útil.</p>
+      <div class="fgrid">
+        <div class="field"><label for="f-nome">Nome</label><input id="f-nome" name="nome" required autocomplete="name"></div>
+        <div class="field"><label for="f-empresa">Empresa</label><input id="f-empresa" name="empresa" required autocomplete="organization"></div>
+        <div class="field"><label for="f-email">E-mail corporativo</label><input id="f-email" name="email" type="email" required autocomplete="email"></div>
+        <div class="field"><label for="f-tel">Telefone / WhatsApp</label><input id="f-tel" name="telefone" type="tel" autocomplete="tel"></div>
+        <div class="field"><label for="f-seg">Segmento</label>
+          <select id="f-seg" name="segmento"><option value="">Selecione</option><option>Indústria</option><option>Comércio</option><option>Distribuição</option><option>Serviços</option><option>Outro</option></select></div>
+        <div class="field"><label for="f-func">Nº de colaboradores</label>
+          <select id="f-func" name="colaboradores"><option value="">Selecione</option><option>Até 50</option><option>51 a 200</option><option>201 a 500</option><option>Mais de 500</option></select></div>
+      </div>
+      <button type="submit" class="btn btn-primary">Quero falar com um especialista <span class="arr">→</span></button>
+      <div class="form-ok"><b>Recebemos seus dados.</b><br>Um especialista Mitra entrará em contato em breve.</div>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="foot">
+    <div>
+      <a href="#topo" class="logo">
+        <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><circle cx="13" cy="13" r="11.5" stroke="#E5E3DF" stroke-opacity=".5"/><circle cx="13" cy="13" r="6.5" stroke="#E5E3DF"/><circle cx="13" cy="13" r="2.2" fill="#F47721"/></svg>
+        MITRA <small>ERP</small>
+      </a>
+      <p>Família integrada de softwares e serviços de gestão empresarial há mais de 25 anos.</p>
+    </div>
+    <div><h4>Módulos</h4><ul><li><a href="#modulos">Comercial</a></li><li><a href="#modulos">Financeiro</a></li><li><a href="#modulos">Fiscal e Contábil</a></li><li><a href="#modulos">Chão de Fábrica</a></li></ul></div>
+    <div><h4>Empresa</h4><ul><li><a href="#sobre">Sobre</a></li><li><a href="#segmentos">Segmentos</a></li><li><a href="https://www.mitrasistema.com.br" target="_blank" rel="noopener">Suporte</a></li><li><a href="https://www.mitrasistema.com.br" target="_blank" rel="noopener">Blog</a></li></ul></div>
+    <div><h4>Contato</h4><ul><li><a href="#contato">Agendar demonstração</a></li><li><a href="#">(00) 0000-0000</a></li><li><a href="#">contato@mitrasistema.com.br</a></li></ul></div>
+  </div>
+  <div class="foot-word">MITRA</div>
+  <div class="foot-bottom"><span>© 2026 Mitra Sistema. Todos os direitos reservados.</span><span>Gestão integrada para operações complexas.</span></div>
+</footer>
+
+<!-- ================= 3D + SCROLL ================= -->
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ORANGE = new THREE.Color('#F47721');
+
+/* ---------- renderer / scene ---------- */
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(32, innerWidth/innerHeight, 0.1, 100);
+camera.position.set(0, 0, 13);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.15));
+const key = new THREE.DirectionalLight(0xfff1e6, 1.6); key.position.set(5, 8, 6); scene.add(key);
+const rim = new THREE.PointLight(0xF47721, 18, 20, 2); rim.position.set(-4, -2, -3); scene.add(rim);
+const fill = new THREE.DirectionalLight(0x9fb3c8, 0.35); fill.position.set(-6, 2, 4); scene.add(fill);
+
+/* ---------- object ---------- */
+const root = new THREE.Group();      // position / scale
+const tilt = new THREE.Group();      // x tilt
+const spin = new THREE.Group();      // y rotation
+root.add(tilt); tilt.add(spin); scene.add(root);
+
+// ============ OBJETO: banco de dados central + painéis de módulos ============
+const MODULES = ['Comercial','Faturamento','Compras','Almoxarifado','Financeiro','Fiscal','Contábil','Folha de Pagamento','Chão de Fábrica','Segurança','Geral'];
+
+// brushed-metal texture (procedural, very discreet)
+function brushedTexture(){
+  const c = document.createElement('canvas'); c.width = 512; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#808080'; g.fillRect(0,0,512,64);
+  for(let i=0;i<1400;i++){
+    const y = Math.random()*64, v = 110 + Math.random()*40;
+    g.strokeStyle = `rgba(${v},${v},${v},${0.15+Math.random()*0.2})`;
+    g.beginPath(); g.moveTo(0,y); g.lineTo(512,y+(Math.random()-.5)); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2,6);
+  return t;
+}
+const brushed = brushedTexture();
+const metal = (color) => new THREE.MeshStandardMaterial({ color, metalness:.92, roughness:.3, roughnessMap:brushed });
+
+/* ---- núcleo: banco de dados (discos empilhados) ---- */
+const DISK_H = 0.3, DISK_GAP = 0.1;
+const disks = [];
+const coreRings = [];
+for(let i=0;i<3;i++){
+  const d = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, DISK_H, 96), metal(0x25282c));
+  d.add(body);
+  const ringTop = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.014, 10, 128),
+    new THREE.MeshBasicMaterial({ color:ORANGE, transparent:true }));
+  ringTop.rotation.x = Math.PI/2; ringTop.position.y = DISK_H/2; d.add(ringTop); coreRings.push(ringTop);
+  // pequenos LEDs de status na lateral
+  for(let j=0;j<3;j++){
+    const a = -0.35 + j*0.18;
+    const led = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.04,0.02), new THREE.MeshBasicMaterial({ color: j===0 ? ORANGE : 0x6b7077 }));
+    led.position.set(Math.sin(a)*0.955, 0, Math.cos(a)*0.955); led.rotation.y = a; d.add(led);
+  }
+  d.userData.baseY = (i-1)*(DISK_H+DISK_GAP);
+  spin.add(d); disks.push(d);
+}
+// tampa superior com ranhuras
+const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.02, 96), new THREE.MeshStandardMaterial({ color:0x111214, metalness:.5, roughness:.55 }));
+cap.position.y = DISK_H/2 + 0.011; disks[2].add(cap);
+const coreGlow = new THREE.PointLight(0xF47721, 4, 4, 2); coreGlow.position.y = 1.0; spin.add(coreGlow);
+
+/* ---- textura de cada painel (dashboard de módulo) ---- */
+function panelTexture(name, i){
+  const W = 512, H = 344, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const draw = () => {
+    g.clearRect(0,0,W,H);
+    g.fillStyle = '#16181b'; g.fillRect(0,0,W,H);
+    g.strokeStyle = 'rgba(229,227,223,.12)'; g.lineWidth = 2; g.strokeRect(1,1,W-2,H-2);
+    // cabeçalho
+    g.fillStyle = '#F47721'; g.beginPath(); g.arc(34,38,6,0,Math.PI*2); g.fill();
+    g.fillStyle = 'rgba(229,227,223,.82)'; g.font = '500 24px Inter, Arial, sans-serif';
+    g.fillText(name.toUpperCase(), 52, 46);
+    g.fillStyle = 'rgba(229,227,223,.35)'; g.font = '400 18px Inter, Arial, sans-serif';
+    g.fillText(String(i+1).padStart(2,'0'), W-54, 46);
+    g.fillStyle = 'rgba(229,227,223,.08)'; g.fillRect(24,66,W-48,2);
+    // KPI
+    g.fillStyle = '#ffffff'; g.font = '300 52px Outfit, Arial, sans-serif';
+    const kpis = ['R$ 1,2M','4.812','312','98,4%','+18%','100%','OK','246','87%','24','1 base'];
+    g.fillText(kpis[i], 24, 130);
+    g.fillStyle = 'rgba(229,227,223,.4)'; g.font = '400 16px Inter, Arial, sans-serif';
+    g.fillText('indicador do mês', 26, 156);
+    // gráfico (varia por módulo)
+    const x0 = 24, y0 = 186, cw = W-48, ch = 130, type = i % 4;
+    g.strokeStyle = 'rgba(229,227,223,.07)'; g.lineWidth = 1;
+    for(let r=0;r<4;r++){ g.beginPath(); g.moveTo(x0, y0+r*ch/3); g.lineTo(x0+cw, y0+r*ch/3); g.stroke(); }
+    const seed = (n) => (Math.sin(n*12.9898 + i*78.233)*43758.5453) % 1;
+    if(type === 0){ // barras
+      const n = 12, bw = cw/n*0.55;
+      for(let b=0;b<n;b++){
+        const h = (0.3 + Math.abs(seed(b))*0.7) * ch;
+        g.fillStyle = b === n-2 ? '#F47721' : 'rgba(229,227,223,.28)';
+        g.fillRect(x0 + b*cw/n + (cw/n-bw)/2, y0+ch-h, bw, h);
+      }
+    } else if(type === 1){ // linha
+      g.strokeStyle = '#F47721'; g.lineWidth = 3; g.beginPath();
+      for(let p=0;p<=14;p++){
+        const x = x0 + p*cw/14, y = y0 + ch - (0.2 + p/14*0.55 + Math.abs(seed(p))*0.25)*ch;
+        p ? g.lineTo(x,y) : g.moveTo(x,y);
+      }
+      g.stroke();
+      g.lineTo(x0+cw, y0+ch); g.lineTo(x0, y0+ch); g.closePath();
+      g.fillStyle = 'rgba(244,119,33,.12)'; g.fill();
+    } else if(type === 2){ // rosca + legenda
+      const cx = x0+70, cy = y0+ch/2, r = 54;
+      const parts = [0.46, 0.3, 0.24]; let a = -Math.PI/2;
+      parts.forEach((p,k) => {
+        g.strokeStyle = k===0 ? '#F47721' : (k===1 ? 'rgba(229,227,223,.45)' : 'rgba(229,227,223,.18)');
+        g.lineWidth = 18; g.beginPath(); g.arc(cx,cy,r,a,a+p*Math.PI*2-0.06); g.stroke(); a += p*Math.PI*2;
+      });
+      for(let k=0;k<3;k++){
+        g.fillStyle = k===0 ? '#F47721' : 'rgba(229,227,223,.35)'; g.fillRect(x0+170, y0+22+k*36, 14, 14);
+        g.fillStyle = 'rgba(229,227,223,.18)'; g.fillRect(x0+196, y0+26+k*36, 120 + Math.abs(seed(k))*120, 6);
+      }
+    } else { // tabela
+      for(let r=0;r<5;r++){
+        const y = y0 + 8 + r*25;
+        g.fillStyle = 'rgba(229,227,223,.2)'; g.fillRect(x0, y, 150, 7);
+        g.fillStyle = 'rgba(229,227,223,.12)'; g.fillRect(x0+180, y, 100 + Math.abs(seed(r))*80, 7);
+        g.fillStyle = r===1 ? '#F47721' : 'rgba(229,227,223,.3)'; g.fillRect(x0+cw-60, y-2, 60, 11);
+      }
+    }
+  };
+  draw();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  if(document.fonts) document.fonts.ready.then(() => { draw(); tex.needsUpdate = true; });
+  return tex;
+}
+
+/* ---- 11 painéis em órbita, um por módulo ---- */
+const R = 2.95, PW = 1.36, PD = 0.92, PH = 0.09;
+const segments = [];
+const panelGeo = new RoundedBoxGeometry(PW, PH, PD, 3, 0.035);
+const screenGeo = new THREE.PlaneGeometry(PW - 0.1, PD - 0.1);
+const edgeGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(PW, PH, PD));
+
+MODULES.forEach((name, i) => {
+  const a = Math.PI/2 + i * (Math.PI*2/MODULES.length);   // começa na frente
+  const dir = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
+  const baseY = (i % 2 ? -0.12 : 0.12);
+
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color:0x202327, metalness:.9, roughness:.32, roughnessMap:brushed, emissive:ORANGE, emissiveIntensity:0 });
+  const mesh = new THREE.Mesh(panelGeo, mat);
+  g.add(mesh);
+  const screen = new THREE.Mesh(screenGeo, new THREE.MeshBasicMaterial({ map:panelTexture(name, i), color:0x9a9a9a, toneMapped:false, transparent:true }));
+  screen.rotation.x = -Math.PI/2; screen.position.y = PH/2 + 0.002;
+  g.add(screen);
+  const edges = new THREE.LineSegments(edgeGeo, new THREE.LineBasicMaterial({ color:0xE5E3DF, transparent:true, opacity:.14 }));
+  g.add(edges);
+  // LED de status na borda externa
+  const led = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 0.03), new THREE.MeshBasicMaterial({ color:ORANGE, transparent:true }));
+  led.position.set(0, 0, PD/2 + 0.012); g.add(led);
+
+  g.rotation.y = a + Math.PI/2;   // tela voltada para cima, base do texto para fora
+  g.userData.baseRotY = g.rotation.y;
+  g.position.copy(dir).multiplyScalar(R); g.position.y = baseY;
+  spin.add(g);
+
+  const lgeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+  const line = new THREE.Line(lgeo, new THREE.LineBasicMaterial({ color:ORANGE, transparent:true, opacity:0 }));
+  spin.add(line);
+  const pulse = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.06,0.06), new THREE.MeshBasicMaterial({ color:ORANGE, transparent:true, opacity:0 }));
+  spin.add(pulse);
+
+  const r = () => Math.random();
+  segments.push({
+    group:g, mesh, mat, screen, edges, led, line, pulse, dir, baseY, index:i, ri:i%3,
+    rnd:{ out:.6+r()*1.4, y:(r()-.5)*2.8, rx:(r()-.5)*.9, rz:(r()-.5)*.9, ry:(r()-.5)*.8 },
+    hl:0
+  });
+});
+
+// guias de órbita (linhas finas) e base em grade
+[1.35, 4.05, 4.6].forEach((r,i)=>{
+  const c = new THREE.Mesh(new THREE.TorusGeometry(r, 0.004, 6, 200),
+    new THREE.MeshBasicMaterial({ color: i===0 ? ORANGE : 0xE5E3DF, transparent:true, opacity: i===0 ? .35 : .08 }));
+  c.rotation.x = Math.PI/2; c.position.y = -0.62; spin.add(c);
+});
+for(let k=0;k<22;k++){
+  const a = k*Math.PI*2/22;
+  const g = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(Math.cos(a)*1.5,-0.62,Math.sin(a)*1.5), new THREE.Vector3(Math.cos(a)*3.95,-0.62,Math.sin(a)*3.95)]);
+  spin.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color:0xE5E3DF, transparent:true, opacity:.05 })));
+}
+/* ---------- states (narrative) ---------- */
+const S = {
+  hero:      { x: 2.9, y:-0.35, s:0.80, explode:0.00, integrate:0.55, tilt:0.55, op:1 },
+  problem:   { x: 0.4, y: 0.0, s:0.72, explode:1.00, integrate:0.00, tilt:0.95, op:1 },
+  solution:  { x:-2.7, y: 0.0, s:0.80, explode:0.10, integrate:1.00, tilt:0.62, op:1 },
+  modules:   { x: 3.0, y: 0.2, s:0.80, explode:0.04, integrate:1.00, tilt:0.82, op:1 },
+  hidden:    { x: 0.0, y: 0.0, s:0.80, explode:0.00, integrate:1.00, tilt:0.60, op:1 },
+  authority: { x: 3.7, y:-2.1, s:0.62, explode:0.00, integrate:0.80, tilt:1.10, op:1 },
+  final:     { x:-3.1, y:-2.4, s:0.72, explode:0.00, integrate:1.00, tilt:0.38, op:1 },
+};
+const cur = { ...S.hero };
+let target = { ...S.hero };
+let activeMod = -1;
+
+function isMobile(){ return innerWidth < 900; }
+function setState(name){
+  target = { ...S[name] };
+  if(isMobile()){ target.x = 0; target.y = -3.3; target.s *= 0.5; }
+  if(name !== 'modules') setActive(-1);
+}
+
+/* ---------- loop ---------- */
+const clock = new THREE.Clock();
+const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
+let scrollRot = 0;
+
+function frame(){
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+  const k = 1 - Math.exp(-dt * (reduced ? 10 : 2.4));
+  for(const p in target) cur[p] += (target[p] - cur[p]) * k;
+
+  root.position.set(cur.x, cur.y, 0);
+  root.scale.setScalar(cur.s);
+  tilt.rotation.x = cur.tilt;
+  tilt.rotation.z = -0.12;
+  const targetRot = scrollY * 0.0009;
+  scrollRot += (targetRot - scrollRot) * k;
+  spin.rotation.y = scrollRot + (reduced ? 0 : t * 0.06);
+
+  const E = cur.explode, I = cur.integrate;
+  coreRings.forEach(r => r.material.opacity = 0.25 + I*0.75);
+  coreGlow.intensity = 1 + I*4;
+  disks.forEach((d, i) => {
+    d.position.y = d.userData.baseY * (1 + E*2.2);
+    d.rotation.y = E * (i-1) * 0.6;
+  });
+
+  segments.forEach((sg) => {
+    const want = sg.index === activeMod ? 1 : 0;
+    sg.hl += (want - sg.hl) * k * 1.4;
+    const dim = activeMod >= 0 ? 1 - (1 - sg.hl) * 0.55 : 1;
+
+    const out = 2.95 + E * sg.rnd.out + sg.hl * 0.45;
+    const layerY = E * (sg.ri - 1) * 1.0;
+    sg.group.position.set(sg.dir.x*out, sg.baseY + layerY + E*sg.rnd.y + sg.hl*0.55, sg.dir.z*out);
+    sg.group.rotation.set(E*sg.rnd.rx - sg.hl*0.25, sg.group.userData.baseRotY + E*sg.rnd.ry, E*sg.rnd.rz);
+
+    sg.mat.emissiveIntensity = sg.hl * 0.18;
+    const sc = 0.45 + 0.25*I + sg.hl*0.4;  // brilho da tela
+    sg.screen.material.color.setScalar(Math.min(1, sc) * (activeMod >= 0 ? (0.55 + 0.45*sg.hl) : 1));
+    sg.edges.material.color.set(sg.hl > .3 ? ORANGE : 0xE5E3DF);
+    sg.edges.material.opacity = (0.14 + sg.hl*0.7) * dim;
+    sg.led.material.opacity = (0.3 + I*0.7) * (reduced ? 1 : (0.7 + 0.3*Math.sin(t*2 + sg.index)));
+
+    // linha de dados: banco central -> painel
+    tmpA.copy(sg.dir).multiplyScalar(0.97); tmpA.y = 0;
+    tmpB.copy(sg.group.position).addScaledVector(sg.dir, -0.48);
+    const pos = sg.line.geometry.attributes.position;
+    pos.setXYZ(0, tmpA.x, tmpA.y, tmpA.z); pos.setXYZ(1, tmpB.x, tmpB.y, tmpB.z); pos.needsUpdate = true;
+    const lineOp = I * (1 - E) * (activeMod >= 0 ? (0.2 + sg.hl*0.8) : 0.7);
+    sg.line.material.opacity = lineOp;
+
+    const pt = reduced ? 0.5 : (t*0.5 + sg.index/11) % 1;
+    sg.pulse.position.lerpVectors(tmpA, tmpB, pt);
+    sg.pulse.material.opacity = lineOp * Math.sin(pt*Math.PI);
+  });
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+/* ---------- scroll choreography (GSAP ScrollTrigger) ---------- */
+const { gsap, ScrollTrigger } = window;
+gsap.registerPlugin(ScrollTrigger);
+
+// module highlight
+const modName = document.getElementById('modName');
+const items = [...document.querySelectorAll('.mod-item')];
+function setActive(i){
+  activeMod = i;
+  items.forEach((el, j) => el.classList.toggle('active', j === i));
+  if(i >= 0) modName.textContent = items[i].querySelector('h3').textContent;
+}
+items.forEach((el, i) => {
+  ScrollTrigger.create({
+    trigger: el, start:'top 58%', end:'bottom 58%',
+    onToggle: self => { if(self.isActive) setActive(i); },
+  });
+});
+
+// section states drive the 3D narrative
+document.querySelectorAll('[data-state]').forEach(sec => {
+  ScrollTrigger.create({
+    trigger: sec, start:'top 55%', end:'bottom 45%',
+    onEnter: () => setState(sec.dataset.state),
+    onEnterBack: () => setState(sec.dataset.state),
+  });
+});
+setState('hero');
+
+/* ---------- UI animations ---------- */
+const nav = document.getElementById('nav');
+ScrollTrigger.create({ start: 40, onUpdate: self => nav.classList.toggle('scrolled', self.scroll() > 40) });
+gsap.to('#progress', { scaleX:1, ease:'none', scrollTrigger:{ start:0, end:'max', scrub:0.3 } });
+
+if(!reduced){
+  gsap.to('.hero h1 .line-in > span', { y:0, duration:1.3, ease:'expo.out', stagger:.12, delay:.15 });
+  gsap.utils.toArray('.reveal').forEach(el => {
+    gsap.to(el, { opacity:1, y:0, duration:1.1, ease:'expo.out',
+      scrollTrigger:{ trigger:el, start:'top 88%' } });
+  });
+  // parallax on big number
+  gsap.to('.big-number', { yPercent:-12, ease:'none', scrollTrigger:{ trigger:'.authority', scrub:true } });
+}
+
+// counters
+document.querySelectorAll('[data-count]').forEach(el => {
+  const end = +el.dataset.count; const o = { v:0 };
+  ScrollTrigger.create({ trigger:el, start:'top 85%', once:true, onEnter:() =>
+    gsap.to(o, { v:end, duration: reduced ? 0 : 1.8, ease:'power3.out',
+      onUpdate:() => el.textContent = Math.round(o.v) + (end === 25 ? '+' : '') }) });
+});
+
+// journey line
+const steps = [...document.querySelectorAll('.step')];
+gsap.to('#stepsLine', { scaleX:1, ease:'none',
+  scrollTrigger:{ trigger:'#steps', start:'top 75%', end:'bottom 55%', scrub:true,
+    onUpdate: self => steps.forEach((s,i) => s.classList.toggle('on', self.progress >= i/(steps.length-1) - 0.02)) } });
+
+// mobile menu
+const burger = document.getElementById('burger'), menu = document.getElementById('mobileMenu');
+burger.addEventListener('click', () => menu.classList.toggle('open'));
+menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => menu.classList.remove('open')));
+
+// smooth anchor scroll
+document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
+  const id = a.getAttribute('href'); if(id.length < 2) return;
+  const el = document.querySelector(id); if(!el) return;
+  e.preventDefault(); el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+}));
+
+// form (front-end only: connect to your CRM / e-mail / WhatsApp)
+document.getElementById('leadForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.currentTarget;
+  const req = [...f.querySelectorAll('[required]')];
+  const bad = req.filter(i => !i.value.trim() || (i.type === 'email' && !/^\S+@\S+\.\S+$/.test(i.value)));
+  req.forEach(i => i.style.borderColor = bad.includes(i) ? '#F47721' : '');
+  if(bad.length) return;
+  f.classList.add('sent');
+});
+</script>
+</body>
+</html>
