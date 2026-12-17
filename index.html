@@ -318,6 +318,11 @@ footer{background:var(--black);border-top:1px solid var(--line);padding:80px var
   .problem,.solution,.final{min-height:auto}
   .pain,.mod-item{background:rgba(16,16,16,.72)}
 }
+@media (max-width:900px){
+  .hero{padding-top:44vh}
+  #scene{transition:opacity .8s var(--ease)}
+  body.obj-dim #scene{opacity:.38}
+}
 @media (max-width:560px){
   .steps{grid-template-columns:1fr}
   .foot{grid-template-columns:1fr}
@@ -813,9 +818,23 @@ let target = { ...S.hero };
 let activeMod = -1;
 
 function isMobile(){ return innerWidth < 900; }
+// Celular: objeto centralizado no terço de cima da tela, em tamanho visível
+const MOBILE = {
+  hero:      { y: 1.75, s: 0.42 },
+  problem:   { y: 0.60, s: 0.40 },
+  solution:  { y: 0.60, s: 0.42 },
+  modules:   { y: 0.60, s: 0.42 },
+  hidden:    { y: 0.60, s: 0.40 },
+  authority: { y: 0.60, s: 0.40 },
+  final:     { y: 0.60, s: 0.42 },
+};
+let stateName = 'hero';
 function setState(name){
+  stateName = name;
   target = { ...S[name] };
-  if(isMobile()){ target.x = 0; target.y = -3.3; target.s *= 0.5; }
+  if(isMobile()){ target.x = 0; target.y = MOBILE[name].y; target.s = MOBILE[name].s; }
+  // no celular, fora do início, o objeto fica atrás do texto em tom mais discreto
+  document.body.classList.toggle('obj-dim', isMobile() && name !== 'hero');
   if(name !== 'modules') setActive(-1);
 }
 
@@ -884,6 +903,7 @@ requestAnimationFrame(frame);
 addEventListener('resize', () => {
   camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  setState(stateName);
 });
 
 /* ---------- scroll choreography (GSAP ScrollTrigger) ---------- */
